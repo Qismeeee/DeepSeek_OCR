@@ -9,3 +9,5 @@ Pillow
 numpy
 torch==2.3.1
 torchvision
+pdf2image
+python-multipart

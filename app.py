@@ -13,6 +13,7 @@ from ocr_service import OCRService
 
 app = FastAPI(title="DeepSeek OCR Service")
 
+# sudo apt-get install -y poppler-utils
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
