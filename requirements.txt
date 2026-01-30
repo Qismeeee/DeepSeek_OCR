@@ -11,3 +11,10 @@ torch==2.3.1
 torchvision
 pdf2image
 python-multipart
+tqdm
+bitsandbytes==0.49.1
+accelerate>=0.26.0
+# Optional: For Flash Attention 2 (faster but harder to install)
+# flash-attn>=2.0.0  # Uncomment if you want Flash Attention 2
+# Optional: For model quantization (8-bit/4-bit)
+# bitsandbytes  # Uncomment if you want to use quantization (requires CUDA)

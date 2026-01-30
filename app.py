@@ -9,7 +9,8 @@ import io
 import pdf2image
 import os
 from pathlib import Path
-from ocr_service import OCRService
+# from ocr_service import OCRService
+from ocr_service_optimized import OCRServiceOptimized
 
 app = FastAPI(title="DeepSeek OCR Service")
 
@@ -22,7 +23,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-ocr_service = OCRService()
+ocr_service = OCRServiceOptimized(
+    quantization="4bit",  # Disable quantization to avoid dtype issues
+    use_torch_compile=False,  # Disable compile to avoid dtype issues
+    use_flash_attention=False
+)
 
 BASE_DIR = Path(__file__).parent
 
@@ -83,5 +88,5 @@ async def health_check():
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run("app:app", host="0.0.0.0", port=8000, reload=True, workers=1)
 

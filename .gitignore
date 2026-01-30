@@ -31,4 +31,5 @@ Thumbs.db
 # Environment
 .env
 .env.local
-
+DeepSeek-OCR-2/
+DeepSeek-OCR/

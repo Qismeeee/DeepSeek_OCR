@@ -1,5 +1,5 @@
 import torch
-from transformers import AutoProcessor, AutoTokenizer, AutoConfig
+from transformers import AutoProcessor, AutoTokenizer, AutoModel
 from PIL import Image
 import pdf2image
 import io
@@ -8,6 +8,7 @@ import tempfile
 import os
 import shutil
 from typing import Optional
+from tqdm import tqdm
 
 os.environ["UNSLOTH_WARN_UNINITIALIZED"] = '0'
 
@@ -43,39 +44,17 @@ class OCRService:
         def load():
             processor = AutoProcessor.from_pretrained(model_id, trust_remote_code=True)
             tokenizer = AutoTokenizer.from_pretrained(model_id, trust_remote_code=True)
-            config = AutoConfig.from_pretrained(model_id, trust_remote_code=True)
             
-            model_class = None
-            if hasattr(config, 'auto_map') and config.auto_map:
-                if 'AutoModel' in config.auto_map:
-                    model_class_path = config.auto_map['AutoModel']
-                    if isinstance(model_class_path, str) and '.' in model_class_path:
-                        parts = model_class_path.split('.')
-                        module_name = '.'.join(parts[:-1])
-                        class_name = parts[-1]
-                        try:
-                            import importlib
-                            module = importlib.import_module(module_name)
-                            model_class = getattr(module, class_name)
-                        except:
-                            pass
+            # Load model without flash attention (use eager attention instead)
+            model = AutoModel.from_pretrained(
+                model_id,
+                attn_implementation='eager',  # Use standard attention instead of flash_attention_2
+                trust_remote_code=True,
+                use_safetensors=True
+            )
             
-            if model_class:
-                model = model_class.from_pretrained(
-                    model_id,
-                    trust_remote_code=True,
-                    dtype="auto"
-                )
-            else:
-                from transformers import AutoModel
-                model = AutoModel.from_pretrained(
-                    model_id,
-                    trust_remote_code=True,
-                    dtype="auto"
-                )
-            
-            model = model.to(device)
-            model.eval()
+            # Set device after loading - use float32 to avoid dtype mismatch issues
+            model = model.eval().to(device).to(torch.float32)
             return processor, tokenizer, model
         
         processor, tokenizer, model = await loop.run_in_executor(None, load)
@@ -109,27 +88,63 @@ class OCRService:
                         prompt=prompt,
                         image_file=image_path,
                         output_path=output_path,
-                        base_size=1024,
-                        image_size=640,
-                        crop_mode=True,
-                        save_results=True,
+                        base_size=512,
+                        image_size=512,
+                        crop_mode=False,
+                        save_results=False,
                         test_compress=True
                     )
                 
                 result_text = ""
-                if isinstance(res, str):
+                if isinstance(res, str) and res.strip():
                     result_text = res
+                elif isinstance(res, dict):
+                    result_text = res.get('text', res.get('result', str(res)))
                 elif os.path.exists(output_path):
-                    with open(output_path, 'r', encoding='utf-8') as f:
-                        result_text = f.read()
-                elif os.path.exists(output_path + '.txt'):
-                    with open(output_path + '.txt', 'r', encoding='utf-8') as f:
-                        result_text = f.read()
-                else:
-                    if isinstance(res, dict):
-                        result_text = res.get('text', res.get('result', str(res)))
+                    # Check if output_path is a directory or file
+                    if os.path.isdir(output_path):
+                        # Look for output files in the directory
+                        possible_files = [
+                            os.path.join(output_path, 'output.txt'),
+                            os.path.join(output_path, 'result.txt'),
+                            os.path.join(output_path, 'output.md'),
+                        ]
+                        found = False
+                        for file_path in possible_files:
+                            if os.path.exists(file_path) and os.path.isfile(file_path):
+                                with open(file_path, 'r', encoding='utf-8') as f:
+                                    result_text = f.read()
+                                found = True
+                                break
+                        if not found:
+                            # Try to find any .txt or .md file in the directory
+                            try:
+                                for file in os.listdir(output_path):
+                                    file_path = os.path.join(output_path, file)
+                                    if os.path.isfile(file_path) and file.endswith(('.txt', '.md')):
+                                        with open(file_path, 'r', encoding='utf-8') as f:
+                                            result_text = f.read()
+                                        found = True
+                                        break
+                            except (OSError, PermissionError):
+                                pass
+                        if not found:
+                            result_text = str(res) if res else ""
                     else:
-                        result_text = str(res)
+                        # It's a file, read it
+                        try:
+                            with open(output_path, 'r', encoding='utf-8') as f:
+                                result_text = f.read()
+                        except (IOError, OSError):
+                            result_text = str(res) if res else ""
+                elif os.path.exists(output_path + '.txt') and os.path.isfile(output_path + '.txt'):
+                    try:
+                        with open(output_path + '.txt', 'r', encoding='utf-8') as f:
+                            result_text = f.read()
+                    except (IOError, OSError):
+                        result_text = str(res) if res else ""
+                else:
+                    result_text = str(res) if res else ""
                 
                 if os.path.exists(image_path):
                     os.unlink(image_path)
@@ -178,8 +193,8 @@ class OCRService:
         images = await loop.run_in_executor(None, pdf_to_images)
         
         results = []
-        for i, image in enumerate(images):
-            print(f"Processing page {i+1}/{len(images)}...")
+        # Use tqdm for progress tracking
+        for i, image in enumerate(tqdm(images, desc="Processing PDF pages", unit="page")):
             page_result = await self._process_image_ocr(image, device, model)
             results.append(page_result)
         
