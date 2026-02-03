@@ -1,0 +1,5 @@
+cd /workspace && source deepseek-ocr2-venv/bin/activate && export HF_HOME=/tmp/hf_cache && python run_ocr_transformers.py 2>&1 | tee /tmp/ocr_output.log
+
+grep -A 30 "Performance & Resource Summary" /tmp/ocr_output.log
+
+pip install wheel packaging ninja && pip install flash-attn==2.7.3 --no-build-isolation

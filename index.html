@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="/static/favicon.ico">
+    <title>DeepSeek OCR Viewer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #f8fafc;
+            --bg-secondary: #ffffff;
+            --bg-tertiary: #f1f5f9;
+            --bg-card: #ffffff;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --accent: #6366f1;
+            --accent-light: #818cf8;
+            --accent-glow: rgba(99, 102, 241, 0.2);
+            --success: #10b981;
+            --error: #ef4444;
+            --border: #e2e8f0;
+            --border-light: #cbd5e1;
+            --shadow: rgba(0, 0, 0, 0.08);
+            --shadow-lg: rgba(0, 0, 0, 0.12);
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+            padding: 1rem 2rem;
+            border-bottom: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 60px;
+            box-shadow: 0 4px 20px rgba(99, 102, 241, 0.3);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            backdrop-filter: blur(10px);
+        }
+
+        .logo h1 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #ffffff;
+        }
+
+        .status-badge {
+            padding: 0.4rem 1rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: rgba(255, 255, 255, 0.35);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            color: #ffffff;
+            backdrop-filter: blur(12px);
+        }
+        
+        .status-badge.disconnected {
+            background: rgba(248, 113, 113, 0.35);
+            border-color: rgba(248, 113, 113, 0.7);
+            color: #fff1f2;
+        }
+        
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 0.5;
+                transform: scale(0.8);
+            }
+        }
+
+        /* Main Layout */
+        .main-container {
+            display: flex;
+            flex-direction: column;
+            height: calc(100vh - 60px);
+        }
+
+        /* Upload Section */
+        .upload-section {
+            padding: 1rem 2rem;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+            box-shadow: 0 2px 8px var(--shadow);
+        }
+
+        .upload-zone {
+            flex: 1;
+            min-width: 300px;
+            border: 2px dashed var(--border-light);
+            border-radius: 12px;
+            padding: 1rem 1.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: var(--bg-tertiary);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .upload-zone:hover,
+        .upload-zone.dragover {
+            border-color: var(--accent);
+            background: rgba(99, 102, 241, 0.08);
+            box-shadow: 0 4px 20px var(--accent-glow);
+        }
+
+        .upload-zone input {
+            display: none;
+        }
+
+        .upload-icon {
+            font-size: 1.5rem;
+        }
+
+        .upload-text {
+            text-align: left;
+        }
+
+        .upload-text .main {
+            font-weight: 500;
+        }
+
+        .upload-text .hint {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .controls {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        select {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+            padding: 0.7rem 1.2rem;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            box-shadow: 0 2px 8px var(--shadow);
+            transition: all 0.2s ease;
+        }
+
+        select:hover {
+            border-color: var(--accent);
+            box-shadow: 0 4px 12px var(--accent-glow);
+        }
+
+        select:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        select option {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            padding: 12px 16px;
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+
+        select option:hover,
+        select option:checked {
+            background: var(--accent);
+            color: #ffffff;
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .checkbox-label input[type="checkbox"] {
+            width: 16px;
+            height: 16px;z
+            accent-color: var(--accent);
+        }
+
+        .page-input-group {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .page-input-group input[type="number"] {
+            -moz-appearance: textfield;
+        }
+
+        .page-input-group input[type="number"]::-webkit-outer-spin-button,
+        .page-input-group input[type="number"]::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        .page-input-group input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 8px var(--accent-glow);
+        }
+
+        .btn {
+            padding: 0.6rem 1.25rem;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 0.875rem;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), #8b5cf6);
+            color: white;
+            box-shadow: 0 4px 15px var(--accent-glow);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px var(--accent-glow);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .file-info {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* Viewer */
+        .viewer-container {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            overflow: hidden;
+        }
+
+        .panel {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border-right: 1px solid var(--border);
+        }
+
+        .panel:last-child {
+            border-right: none;
+        }
+
+        .panel-header {
+            padding: 0.75rem 1.25rem;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            min-height: 50px;
+        }
+
+        .panel-title {
+            font-weight: 600;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--text-primary);
+        }
+
+        .panel-title .icon {
+            opacity: 0.8;
+        }
+
+        .panel-content {
+            flex: 1;
+            overflow: auto;
+            padding: 1rem;
+            background: var(--bg-primary);
+        }
+
+        /* Sync scroll indicator */
+        .sync-scroll {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .sync-scroll input {
+            accent-color: var(--accent);
+        }
+
+        /* Page Navigation */
+        .page-nav {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .page-nav button {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 0.4rem 0.6rem;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.8rem;
+            box-shadow: 0 1px 3px var(--shadow);
+        }
+
+        .page-nav button:hover:not(:disabled) {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #ffffff;
+        }
+
+        .page-nav button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .page-nav .page-info {
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+            min-width: 60px;
+            text-align: center;
+        }
+
+        /* Image Preview */
+        .image-container {
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .image-preview {
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            border: 1px solid var(--border);
+        }
+
+        /* OCR Content - Improved Table Styling */
+        .ocr-content {
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-size: 0.85rem;
+            line-height: 1.7;
+        }
+
+        .ocr-content h1,
+        .ocr-content h2,
+        .ocr-content h3 {
+            color: var(--accent);
+            margin: 1.5rem 0 0.75rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .ocr-content h2 {
+            font-size: 1.1rem;
+        }
+
+        .ocr-content table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 1rem 0;
+            font-size: 0.8rem;
+            background: var(--bg-card);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .ocr-content th,
+        .ocr-content td {
+            border: 1px solid var(--border);
+            padding: 0.6rem 0.8rem;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        .ocr-content th {
+            background: var(--bg-tertiary);
+            font-weight: 600;
+            color: var(--accent);
+            position: sticky;
+            top: 0;
+        }
+
+        .ocr-content tr:nth-child(even) {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .ocr-content tr:hover {
+            background: rgba(99, 102, 241, 0.1);
+        }
+
+        /* Number columns right-aligned */
+        .ocr-content td:nth-child(n+2) {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Page separator */
+        .page-section {
+            margin-bottom: 2rem;
+            padding: 1rem;
+            background: var(--bg-card);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .page-section.active {
+            border-color: var(--accent);
+            box-shadow: 0 0 20px var(--accent-glow);
+        }
+
+        .page-section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .page-section-title {
+            font-weight: 600;
+            color: var(--accent);
+        }
+
+        .page-section-btn {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            padding: 0.3rem 0.6rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.7rem;
+        }
+
+        .page-section-btn:hover {
+            background: var(--accent);
+            color: white;
+        }
+
+        /* Empty State */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--text-secondary);
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .empty-state .icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.4;
+        }
+
+        /* Stats Bar */
+        .stats-bar {
+            padding: 0.6rem 2rem;
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 2rem;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .stat {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .stat-value {
+            color: var(--text-primary);
+            font-weight: 500;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Loading */
+        .loading-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(10, 14, 26, 0.95);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1.5rem;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 3px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .loading-text {
+            color: var(--text-secondary);
+        }
+
+        .loading-time {
+            color: var(--accent);
+            font-family: monospace;
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        /* Copy Button */
+        .copy-btn {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            padding: 0.4rem 0.8rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.75rem;
+            transition: all 0.2s;
+        }
+
+        .copy-btn:hover {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+        }
+
+        .copy-btn.copied {
+            background: var(--success);
+            border-color: var(--success);
+            color: white;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* View Mode Toggle */
+        .view-toggle {
+            display: flex;
+            background: var(--bg-tertiary);
+            border-radius: 6px;
+            padding: 2px;
+            border: 1px solid var(--border);
+        }
+
+        .view-toggle button {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            padding: 0.3rem 0.6rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.75rem;
+            transition: all 0.2s;
+        }
+
+        .view-toggle button.active {
+            background: var(--accent);
+            color: white;
+        }
+
+        .view-toggle button:hover:not(.active) {
+            color: var(--text-primary);
+        }
+    </style>
+</head>
+
+<body>
+    <header class="header">
+        <div class="logo">
+            <div class="logo-icon">🔍</div>
+            <h1>OCR Viewer</h1>
+            <span
+                style="font-size:0.7rem;background:linear-gradient(135deg,#6366f1,#8b5cf6);padding:0.2rem 0.6rem;border-radius:4px;margin-left:0.5rem;">DeepSeek-OCR-2</span>
+        </div>
+        <div id="statusBadge" class="status-badge disconnected">
+            <div class="status-dot"></div>
+            <span>Checking...</span>
+        </div>
+    </header>
+
+    <main class="main-container">
+        <section class="upload-section">
+            <div class="upload-zone" id="uploadZone">
+                <input type="file" id="fileInput" accept=".pdf,.png,.jpg,.jpeg,.webp,.bmp,.tiff">
+                <div class="upload-icon">📄</div>
+                <div class="upload-text">
+                    <div class="main">Kéo thả hoặc click để chọn file</div>
+                    <div class="hint">PDF, PNG, JPG, WEBP, BMP, TIFF</div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <select id="taskSelect">
+                    <option value="markdown">📝 Markdown</option>
+                    <option value="banking">🏦 Banking (Best for VN financials)</option>
+                    <option value="free_ocr">🔤 Free OCR</option>
+                    <option value="table">📊 Table</option>
+                </select>
+
+                <div class="page-input-group">
+                    <label for="maxPagesInput" style="font-size:0.8rem;color:var(--text-secondary);">Số trang:</label>
+                    <input type="number" id="maxPagesInput" min="1" max="100" value="5" 
+                        style="width:60px;padding:0.5rem;border-radius:6px;border:1px solid var(--border);background:var(--bg-tertiary);color:var(--text-primary);text-align:center;">
+                </div>
+
+                <label class="checkbox-label">
+                    <input type="checkbox" id="forceOcr">
+                    Force OCR
+                </label>
+
+                <button class="btn btn-primary" id="processBtn" disabled>
+                    🚀 Xử lý
+                </button>
+            </div>
+
+            <div class="file-info" id="fileInfo"></div>
+        </section>
+
+        <div class="viewer-container">
+            <!-- Left Panel: Original Document -->
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        <span class="icon">📷</span>
+                        Tài liệu gốc
+                    </div>
+                    <div class="page-nav">
+                        <button id="prevPage" disabled>◀</button>
+                        <span class="page-info" id="pageInfo">-</span>
+                        <button id="nextPage" disabled>▶</button>
+                    </div>
+                </div>
+                <div class="panel-content" id="leftPanel">
+                    <div id="originalEmpty" class="empty-state">
+                        <div class="icon">📄</div>
+                        <div>Upload file để bắt đầu</div>
+                    </div>
+                    <div id="originalContent" class="image-container hidden"></div>
+                </div>
+            </div>
+
+            <!-- Right Panel: OCR Result -->
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        <span class="icon">✨</span>
+                        Kết quả OCR
+                    </div>
+                    <div style="display: flex; gap: 0.75rem; align-items: center;">
+                        <div class="view-toggle">
+                            <button id="viewAll" class="active">Tất cả</button>
+                            <button id="viewPage">Theo trang</button>
+                        </div>
+                        <button class="copy-btn" id="copyBtn">📋 Copy</button>
+                    </div>
+                </div>
+                <div class="panel-content" id="rightPanel">
+                    <div id="ocrEmpty" class="empty-state">
+                        <div class="icon">🔍</div>
+                        <div>Click "Xử lý" sau khi upload</div>
+                    </div>
+                    <div id="ocrContent" class="ocr-content hidden"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="stats-bar">
+            <div class="stat">⏱️ <span class="stat-value" id="statTime">-</span></div>
+            <div class="stat">📄 <span class="stat-value" id="statPages">-</span></div>
+            <div class="stat">📝 <span class="stat-value" id="statChars">-</span></div>
+            <div class="stat">🏷️ <span class="stat-value" id="statType">-</span></div>
+        </div>
+    </main>
+
+    <div class="loading-overlay hidden" id="loadingOverlay">
+        <div class="spinner"></div>
+        <div class="loading-text" id="loadingText">Đang xử lý OCR...</div>
+        <div class="loading-time" id="loadingTime">0.0s</div>
+        <div style="font-size:0.8rem;color:var(--text-secondary);margin-top:1rem;">DeepSeek-OCR-2 đang phân tích tài liệu</div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+        // API Configuration - DeepSeek OCR-2 backend
+        const API_URL = window.location.origin;
+
+        // Set PDF.js worker
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        // State
+        let selectedFile = null;
+        let pageImages = [];
+        let pageContents = []; // OCR content per page
+        let currentPage = 0;
+        let loadingInterval = null;
+        let fullOcrResult = '';
+        let viewMode = 'all'; // 'all' or 'page'
+
+        // Elements
+        const $ = id => document.getElementById(id);
+        const uploadZone = $('uploadZone');
+        const fileInput = $('fileInput');
+        const processBtn = $('processBtn');
+        const taskSelect = $('taskSelect');
+        const forceOcr = $('forceOcr');
+        const fileInfo = $('fileInfo');
+        const statusBadge = $('statusBadge');
+        const loadingOverlay = $('loadingOverlay');
+        const loadingTime = $('loadingTime');
+        const originalEmpty = $('originalEmpty');
+        const originalContent = $('originalContent');
+        const ocrEmpty = $('ocrEmpty');
+        const ocrContent = $('ocrContent');
+        const prevPage = $('prevPage');
+        const nextPage = $('nextPage');
+        const pageInfo = $('pageInfo');
+        const copyBtn = $('copyBtn');
+        const leftPanel = $('leftPanel');
+        const rightPanel = $('rightPanel');
+        const viewAll = $('viewAll');
+        const viewPage = $('viewPage');
+
+        // Check API health
+        async function checkHealth() {
+            let deepseekOk = false;
+            let gpuName = '';
+            let gpuMemory = '';
+
+            // Check DeepSeek API
+            try {
+                const res = await fetch(`${API_URL}/health`, { timeout: 5000 });
+                const data = await res.json();
+                if (data.status === 'healthy') {
+                    deepseekOk = true;
+                    gpuName = data.gpu_name || '';
+                    gpuMemory = data.gpu_memory_used ? `${data.gpu_memory_used}/${data.gpu_memory_total}` : '';
+                }
+            } catch (e) { 
+                console.log('DeepSeek API not available:', e.message);
+            }
+
+            // Update status badge
+            if (deepseekOk) {
+                statusBadge.className = 'status-badge';
+                const memInfo = gpuMemory ? ` - ${gpuMemory}` : '';
+                statusBadge.innerHTML = `<div class="status-dot"></div><span>🔷 DeepSeek-OCR-2 (${gpuName}${memInfo})</span>`;
+            } else {
+                statusBadge.className = 'status-badge disconnected';
+                statusBadge.innerHTML = `<div class="status-dot"></div><span>❌ Chưa kết nối - Chạy: python app.py</span>`;
+            }
+        }
+
+        // File upload handlers
+        uploadZone.addEventListener('click', () => fileInput.click());
+
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadZone.classList.add('dragover');
+        });
+
+        uploadZone.addEventListener('dragleave', () => {
+            uploadZone.classList.remove('dragover');
+        });
+
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.classList.remove('dragover');
+            if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length) handleFile(e.target.files[0]);
+        });
+
+        function handleFile(file) {
+            selectedFile = file;
+            fileInfo.innerHTML = `📎 ${file.name} <span style="opacity:0.6">(${(file.size / 1024 / 1024).toFixed(2)} MB)</span>`;
+            processBtn.disabled = false;
+
+            // Reset
+            pageImages = [];
+            pageContents = [];
+            currentPage = 0;
+            fullOcrResult = '';
+
+            // Preview for images
+            if (file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    pageImages = [{ page: 1, image: e.target.result }];
+                    showPage(0);
+                };
+                reader.readAsDataURL(file);
+            } else if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+                // Preview PDF using PDF.js
+                previewPDF(file);
+            } else {
+                originalEmpty.classList.remove('hidden');
+                originalContent.classList.add('hidden');
+            }
+
+            ocrEmpty.classList.remove('hidden');
+            ocrContent.classList.add('hidden');
+        }
+
+        // Preview PDF using PDF.js
+        async function previewPDF(file) {
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                const totalPages = pdf.numPages;
+                pageImages = [];
+
+                // Render all pages
+                for (let i = 1; i <= totalPages; i++) {
+                    const page = await pdf.getPage(i);
+                    const scale = 1.5;
+                    const viewport = page.getViewport({ scale });
+
+                    const canvas = document.createElement('canvas');
+                    const context = canvas.getContext('2d');
+                    canvas.width = viewport.width;
+                    canvas.height = viewport.height;
+
+                    await page.render({ canvasContext: context, viewport }).promise;
+                    pageImages.push({ page: i, image: canvas.toDataURL('image/png') });
+                }
+
+                if (pageImages.length > 0) {
+                    showPage(0);
+                }
+            } catch (e) {
+                console.error('PDF preview error:', e);
+                originalEmpty.classList.remove('hidden');
+                originalContent.classList.add('hidden');
+            }
+        }
+
+        // Process OCR
+        processBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+
+            const loadingText = $('loadingText');
+            loadingText.textContent = 'Đang xử lý với DeepSeek-OCR-2...';
+
+            loadingOverlay.classList.remove('hidden');
+            let startTime = Date.now();
+            loadingInterval = setInterval(() => {
+                const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+                loadingTime.textContent = `${elapsed}s`;
+                // Update loading text with progress hints
+                if (elapsed > 10) {
+                    loadingText.textContent = 'Đang phân tích layout và trích xuất văn bản...';
+                }
+                if (elapsed > 30) {
+                    loadingText.textContent = 'Đang xử lý các trang phức tạp...';
+                }
+            }, 100);
+
+            try {
+                await processDeepSeekOCR();
+            } catch (e) {
+                console.error('OCR Processing Error:', e);
+                alert(`Lỗi OCR: ${e.message}\n\nKiểm tra:\n1. Backend đang chạy (python app.py)\n2. GPU có đủ VRAM\n3. File không bị lỗi`);
+            } finally {
+                clearInterval(loadingInterval);
+                loadingOverlay.classList.add('hidden');
+            }
+        });
+
+        async function processDeepSeekOCR() {
+            const maxPages = parseInt($('maxPagesInput').value) || 5;
+            
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+            formData.append('task', taskSelect.value);
+            formData.append('force_ocr', forceOcr.checked);
+            formData.append('max_pages', maxPages.toString());
+
+            try {
+                const res = await fetch(`${API_URL}/ocr/upload-with-preview`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!res.ok) {
+                    throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+                }
+
+                const data = await res.json();
+
+                if (data.success) {
+                    // Use page images from API response if available
+                    if (data.page_images?.length > 0) {
+                        pageImages = data.page_images;
+                        showPage(0);
+                    }
+
+                    fullOcrResult = data.content;
+                    parsePageContents(data.content);
+                    renderOcrContent();
+                    ocrEmpty.classList.add('hidden');
+                    ocrContent.classList.remove('hidden');
+
+                    // Update stats
+                    const timeInSec = (data.processing_time_ms / 1000).toFixed(1);
+                    $('statTime').textContent = `Hoàn thành trong ${timeInSec} giây`;
+                    $('statPages').textContent = data.page_count || pageImages.length;
+                    $('statChars').textContent = data.content.length.toLocaleString();
+                    $('statType').textContent = `${data.file_type?.toUpperCase() || '-'} (DeepSeek-OCR-2)`;
+                } else {
+                    throw new Error(data.error_message || 'Unknown error');
+                }
+            } catch (e) {
+                console.error('OCR Error:', e);
+                throw e;
+            }
+        }
+
+
+        // Parse content into pages
+        function parsePageContents(content) {
+            pageContents = [];
+            const parts = content.split(/---\n\n/);
+
+            parts.forEach((part, i) => {
+                pageContents.push({
+                    page: i + 1,
+                    content: part.trim()
+                });
+            });
+
+            // If no separators, treat as single page
+            if (pageContents.length === 0) {
+                pageContents = [{ page: 1, content: content }];
+            }
+        }
+
+        // Render OCR content
+        function renderOcrContent() {
+            if (viewMode === 'all') {
+                // Show all pages with sections
+                let html = '';
+                pageContents.forEach((p, i) => {
+                    const isActive = i === currentPage ? 'active' : '';
+                    html += `
+                        <div class="page-section ${isActive}" data-page="${i}">
+                            <div class="page-section-header">
+                                <span class="page-section-title">📄 Trang ${p.page}</span>
+                                <button class="page-section-btn" onclick="goToPage(${i})">Xem gốc</button>
+                            </div>
+                            <div class="page-content">${marked.parse(p.content)}</div>
+                        </div>
+                    `;
+                });
+                ocrContent.innerHTML = html;
+            } else {
+                // Show only current page
+                if (pageContents[currentPage]) {
+                    ocrContent.innerHTML = `
+                        <div class="page-section active">
+                            <div class="page-section-header">
+                                <span class="page-section-title">📄 Trang ${currentPage + 1}</span>
+                            </div>
+                            <div class="page-content">${marked.parse(pageContents[currentPage].content)}</div>
+                        </div>
+                    `;
+                }
+            }
+        }
+
+        // Page navigation
+        function showPage(index) {
+            if (index < 0 || index >= pageImages.length) return;
+
+            currentPage = index;
+
+            originalEmpty.classList.add('hidden');
+            originalContent.classList.remove('hidden');
+            originalContent.innerHTML = `<img src="${pageImages[index].image}" class="image-preview" alt="Page ${index + 1}">`;
+
+            pageInfo.textContent = `${index + 1} / ${pageImages.length}`;
+            prevPage.disabled = index === 0;
+            nextPage.disabled = index === pageImages.length - 1;
+
+            // Update OCR view
+            if (viewMode === 'page') {
+                renderOcrContent();
+            } else {
+                // Highlight current page section
+                document.querySelectorAll('.page-section').forEach((el, i) => {
+                    el.classList.toggle('active', i === currentPage);
+                });
+
+                // Scroll to current page section
+                const activeSection = document.querySelector(`.page-section[data-page="${currentPage}"]`);
+                if (activeSection) {
+                    activeSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            }
+        }
+
+        window.goToPage = function (index) {
+            showPage(index);
+        };
+
+        prevPage.addEventListener('click', () => showPage(currentPage - 1));
+        nextPage.addEventListener('click', () => showPage(currentPage + 1));
+
+        // View mode toggle
+        viewAll.addEventListener('click', () => {
+            viewMode = 'all';
+            viewAll.classList.add('active');
+            viewPage.classList.remove('active');
+            renderOcrContent();
+        });
+
+        viewPage.addEventListener('click', () => {
+            viewMode = 'page';
+            viewPage.classList.add('active');
+            viewAll.classList.remove('active');
+            renderOcrContent();
+        });
+
+        // Copy
+        copyBtn.addEventListener('click', () => {
+            const textToCopy = viewMode === 'page' && pageContents[currentPage]
+                ? pageContents[currentPage].content
+                : fullOcrResult;
+
+            navigator.clipboard.writeText(textToCopy).then(() => {
+                copyBtn.textContent = '✅ Copied!';
+                copyBtn.classList.add('copied');
+                setTimeout(() => {
+                    copyBtn.textContent = '📋 Copy';
+                    copyBtn.classList.remove('copied');
+                }, 2000);
+            });
+        });
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft') showPage(currentPage - 1);
+            if (e.key === 'ArrowRight') showPage(currentPage + 1);
+        });
+
+        // Init
+        checkHealth();
+        setInterval(checkHealth, 30000);
+    </script>
+</body>
+
+</html>
